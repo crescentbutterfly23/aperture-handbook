@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+lVEZwxK7pYI9i13CqojW1GLRc76FfwTLTBkvcw13/o=' 'sha256-AqTp1k/W++HLtQ1pP2JR8XN0pCGitlHbkUp6B+kJ4Ns=' 'sha256-R4TOoPmRBaLxpBz3Siw5YGxBTGdZwjl6WOxkGsv7y5s='; worker-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Aperture Handbook</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{let t=localStorage.getItem("aph-theme"),d=document.documentElement.dataset;if(t==="dark"||t==="system")d.appearance=t;if(t==="dark"||t==="system"&&matchMedia("(prefers-color-scheme:dark)").matches)d.theme="dark"}catch(e){}</script>
+<!-- Aperture Handbook (GitHub copy): the sign-in page. Written by build-github.mjs.
+     The password never leaves the browser: it is turned into the decryption key here (PBKDF2, the salt is in gate.json),
+     checked against gate.json, and the key is kept on this device for 30 days for sw.js to read the handbook with. -->
+<style>
+/* the Campaign Desk's look, as the handbook inside (guide/brand.py) */
+:root{color-scheme:light;--bg:#F7F8FA;--paper:#FFFFFF;--ink:#111827;--muted:#626B7A;--line:#E5E7EB;--ctl:#D5D9DF;--ctl2:#9CA3AF;--fill:#EEF0F3;--hover:#F9FAFB;--accent:#0B5FFF;--press:#0A53E0;--accent-bg:#EAF1FF;--err:#B42318;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;--out:cubic-bezier(.23,1,.32,1)}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1420;--paper:#171D2A;--ink:#F3F4F6;--muted:#9AA4B5;--line:#2A3346;--ctl:#3A455B;--ctl2:#5B6780;--fill:#212938;--hover:#1C2331;--accent:#2F6BF2;--press:#2559D6;--accent-bg:#1A2B50;--err:#FF9A8F}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+header{padding:20px 24px}
+header img{height:26px;display:block;max-width:100%}
+.lg-d,:root[data-theme="dark"] .lg-l{display:none}
+:root[data-theme="dark"] .lg-d{display:block}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:16px 16px 9vh}
+.box{width:100%;max-width:420px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px #1018280a,0 24px 60px -28px #10182840;padding:34px 32px 26px}
+.iris{display:block;width:112px;height:112px;margin:0 auto 24px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.iris svg{display:block;width:100%;height:100%;overflow:visible}
+.iris .long{fill:#3C3B3B}.iris .short{fill:#222120}.iris .blue .long{fill:#4476BF}.iris .blue .short{fill:#235187}
+:root[data-theme="dark"] .iris g:not(.blue)>path{fill:#fff}
+h1{font:500 26px/1.25 var(--sans);letter-spacing:-.02em;margin:0 0 22px;text-align:center;text-wrap:balance}
+label{display:block;font:500 14px/1.4 var(--sans);margin:0 0 6px}
+input{width:100%;font:400 16px/1.3 var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--ctl);border-radius:8px;padding:11px 13px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #0B5FFF33}
+input.bad{border-color:var(--err);box-shadow:none}
+button{width:100%;font:500 15px/1.3 var(--sans);color:#fff;background:var(--accent);border:1px solid var(--accent);border-radius:8px;box-shadow:0 1px 2px #1018280d;padding:12px 16px;cursor:pointer;transition:background-color .15s,border-color .15s,transform .16s var(--out)}
+button:hover{background:var(--press);border-color:var(--press)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+#go{margin-top:14px}
+.msg{min-height:1.6em;margin:12px 0 0;font-size:14.5px;color:var(--muted);text-align:center}
+.msg.err{color:var(--err)}
+#who h1{margin-bottom:8px;outline:none}
+#who p{margin:0 0 20px;color:var(--muted);font-size:15px;text-align:center}
+#who button{margin-top:10px;padding:15px 18px;text-align:left;background:var(--paper);color:var(--ink);border-color:var(--ctl);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+#who button:hover{background:var(--hover);border-color:var(--ctl2)}
+#who button b{display:block;font-weight:600;font-size:16px}
+#who button span span{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:1px}
+#who button i{font-style:normal;color:var(--muted);transition:transform .2s var(--out)}
+[hidden]{display:none!important}
+.note{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion:no-preference){
+  .box>*{animation:up .4s var(--out) both}
+  .box>:nth-child(2){animation-delay:.05s}.box>:nth-child(3){animation-delay:.1s}
+  #who button{animation:up .32s var(--out) both}#who button:nth-of-type(2){animation-delay:.06s}
+  @keyframes up{from{opacity:0;transform:translateY(12px)}}
+  .box.gone{border-color:transparent;box-shadow:none;background:transparent;transition:background-color .3s,border-color .2s}
+  .box.gone>:not(.iris){opacity:0;animation:none;transition:opacity .16s}
+  button:active:not(:disabled){transform:scale(.98)}
+}
+@media (hover:hover) and (pointer:fine){#who button:hover i{transform:translateX(4px)}}
+@media (max-width:480px){.box{padding:26px 20px 20px;border-radius:16px}}
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}      /* in and out of the handbook: a short fade, like its pages */
+</style>
+</head>
+<body>
+<header><img class="lg-l" src="logo-ink.svg" alt="Aperture Global"><img class="lg-d" src="logo.svg" alt="Aperture Global"></header>
+<main><div class="box">
+  <span class="iris" id="iris"></span>
+  <h1 id="title">Aperture Handbook</h1>
+  <form id="f" autocomplete="on">
+    <input type="text" name="username" value="Aperture Handbook" autocomplete="username" hidden>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required autofocus>
+    <button id="go" type="submit">Open the handbook</button>
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+  </form>
+  <section id="who" aria-labelledby="who-t" hidden>
+    <h1 id="who-t" tabindex="-1">Are you a designer or a concierge?</h1>
+    <p>The handbook opens on your side. You can switch at any time, with the tabs at the top.</p>
+    <button type="button" data-side="designer"><span><b>Designer</b><span>The Magazine, the ads and the print pieces</span></span><i aria-hidden="true">→</i></button>
+    <button type="button" data-side="concierge"><span><b>Concierge</b><span>The agents, their listings and their orders</span></span><i aria-hidden="true">→</i></button>
+  </section>
+  <p class="note" id="note">This device stays signed in for 30 days.</p>
+</div></main>
+<script>(function () {
+  if (window.APX) return;
+  var calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  var OUT = "cubic-bezier(.23,1,.32,1)", PAGE = "cubic-bezier(.3,.7,.1,1)", COLORS = ["#0B5FFF", "#4476BF", "#235187", "#15803D", "#F0A92E", "#93B8FF"];
+  function still() { return calm.matches || !Element.prototype.animate; }
+  var R = 62.2, HINGE = 60.4, GAP = 3.7, LOGO = 30, SHUT = 2.5, RAD = Math.PI / 180;
+  function corner(p, a, b, t) {
+    function on(q, d) { var x = q[0] - p[0], y = q[1] - p[1], L = Math.hypot(x, y) || 1; d = Math.min(d, L); return [p[0] + x / L * d, p[1] + y / L * d]; }
+    return [on(a, t), on(a, t * .58), on(b, t * .58), on(b, t)];
+  }
+  function f2(c) { return c[0].toFixed(2) + " " + c[1].toFixed(2); }
+  function shape(pts, cut) {
+    var d = "", n = pts.length, i, c;
+    for (i = 0; i < n; i++) {
+      if (!cut[i]) { d += (d ? "L" : "M") + f2(pts[i]); continue; }
+      c = corner(pts[i], pts[(i + n - 1) % n], pts[(i + 1) % n], cut[i]); d += (d ? "L" : "M") + f2(c[0]) + "C" + f2(c[1]) + " " + f2(c[2]) + " " + f2(c[3]);
+    }
+    return d + "Z";
+  }
+  function meet(n1, d1, n2, d2) { var k = n1[0] * n2[1] - n1[1] * n2[0]; return [(d1 * n2[1] - d2 * n1[1]) / k, (n1[0] * d2 - n2[0] * d1) / k]; }
+  function blade(deg, screen) {
+    var gap = screen ? 0 : GAP, soft = screen ? 0 : 1;
+    var t = deg * RAD, open = Math.min(1, deg / LOGO), d = HINGE * Math.sin(t);
+    var turn = t - LOGO * RAD, n = [Math.sin(turn), -Math.cos(turn)], m = [Math.sin(turn - Math.PI / 3), -Math.cos(turn - Math.PI / 3)];
+    var side = [Math.sin(RAD * 30), -Math.cos(RAD * 30)], sd = R * Math.cos(RAD * 30);
+    var top = meet(m, d - gap, side, sd), inner = meet(m, d - gap, n, d), tip = meet(n, d, side, sd);
+    var seam = [top[0] + 3 * Math.cos(RAD * 30), top[1] + 3 * Math.sin(RAD * 30)], e = [-n[1], n[0]], k = (seam[0] - tip[0]) * e[0] + (seam[1] - tip[1]) * e[1], foot = [tip[0] + e[0] * k, tip[1] + e[1] * k];
+    return [shape([seam, tip, foot], [0, soft * (4.5 + 4 * open), 0]), shape([top, seam, foot, inner], [soft * 3, 0, 0, soft * (1 + 4 * open)])];
+  }
+  function size(share) { return SHUT + (LOGO - SHUT) * Math.max(0, Math.min(1, share)); }
+  function build(el) {
+    var s = '<svg viewBox="-63 -63 126 126" aria-hidden="true"><g>';
+    for (var i = 0; i < 6; i++) s += '<g transform="rotate(' + i * 60 + ')"' + (i ? "" : ' class="blue"') + '><path class="long"/><path class="short"/></g>';
+    el.innerHTML = s + "</g></svg>"; el.classList.add("iris"); el._g = el.querySelector("svg>g"); el._l = el.querySelectorAll(".long"); el._s = el.querySelectorAll(".short");
+    put(el, SHUT, 0);
+    el.addEventListener("click", function (e) { if (el.closest("a,button")) return; e.preventDefault(); click(el); });
+    var a = el.closest("a");
+    if (a && matchMedia("(hover:hover) and (pointer:fine)").matches) { a.addEventListener("pointerenter", function () { move(el, el._to + 7, 260); }); a.addEventListener("pointerleave", function () { move(el, el._to, 320); }); }
+  }
+  function put(el, deg, spin) {
+    el._r = deg; el._spin = spin || 0; var d = blade(deg);
+    for (var i = 0; i < 6; i++) { el._l[i].setAttribute("d", d[0]); el._s[i].setAttribute("d", d[1]); }
+    el._g.setAttribute("transform", "rotate(" + el._spin.toFixed(2) + ")");
+  }
+  function iris(el, share, opt) {
+    opt = opt || {}; if (!el._g) build(el);
+    el._to = size(share); el.classList.toggle("full", share >= 1);
+    if (Math.abs(el._to - el._r) < .01 && !el._f) return el;
+    move(el, el._to, opt.now ? 0 : opt.ms || 800, { turn: Math.min(60, Math.abs(el._to - el._r) * 5), spring: true });
+    return el;
+  }
+  function move(el, to, ms, o) {
+    o = o || {}; cancelAnimationFrame(el._f); el._f = 0;
+    function end() { el._f = 0; put(el, to, 0); if (o.then) o.then(); }
+    if (!ms || still() || document.hidden) return end();
+    var from = el._r, spin = o.turn ? -o.turn : el._spin % 60, t0 = performance.now();
+    el._f = requestAnimationFrame(function step(t) {
+      var k = Math.max(0, Math.min(1, (t - t0) / ms)), q = 1 - k, e = 1 - q * q * q * q, b = o.spring ? 1 + 2.1 * Math.pow(k - 1, 3) + 1.1 * Math.pow(k - 1, 2) : e;
+      put(el, from + (to - from) * b, spin * (1 - e)); if (k < 1) el._f = requestAnimationFrame(step); else end();
+    });
+  }
+  function click(el) { if (!still()) move(el, SHUT, 120, { then: function () { move(el, el._to, 620, { turn: 60, spring: true }); } }); }
+  function keep(el, how) {
+    if (!el._g) build(el); if (still()) return; cancelAnimationFrame(el._f);
+    var t0 = performance.now(), from = el._r, T = how === "work" ? 1150 : 5200;
+    el._f = requestAnimationFrame(function step(t) {
+      var k = Math.max(0, t - t0) / T, w = (1 - Math.cos(2 * Math.PI * k)) / 2, u = k % 1, turn = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+      if (how === "work") put(el, from + (SHUT + 1 - from) * w, 60 * turn); else put(el, from - 5 * w, 0);
+      el._f = requestAnimationFrame(step);
+    });
+  }
+  var NEAR = 7, FAR = HINGE * Math.sin(LOGO * RAD), THIN = .85;
+  var ART = [[1.75, -57.45, 2.15, -58.15, 2.85, -58.65, 3.55, -58.9, 3.55, -58.9, 4.25, -59.15, 5.05, -59.05, 5.75, -58.65, 46.95, -35.75, 49.25, -34.55, 51.25, -30.35, 48.65, -30.15, 3.55, -30.08, -8.45, -30, -10.65, -30, -12.15, -32.4, -11.05, -34.4],
+    [3.71, -58.42, 4.11, -59.12, 4.77, -59.66, 5.56, -59.83, 5.56, -59.83, 6.27, -60.06, 7.03, -59.97, 7.72, -59.57, 48.5, -35.8, 50.75, -34.5, 52.6, -30.31, 50.05, -30.28, 5, -31.06, -7.02, -31.24, -9.3, -31.29, -10.68, -33.7, -9.44, -35.65],
+    [2.09, -58.19, 2.49, -58.88, 3.22, -59.42, 4, -59.58, 4, -59.58, 4.77, -59.74, 5.49, -59.69, 6.19, -59.29, 47.36, -36.18, 49.58, -34.92, 51.67, -30.7, 49.03, -30.68, 3.89, -30.77, -8.19, -30.78, -10.38, -30.78, -11.78, -33.21, -10.74, -35.2]];
+  function hexagon(r) { for (var d = "", i = 0; i < 6; i++) d += (i ? "L" : "M") + f2([r * Math.sin(i * 60 * RAD), -r * Math.cos(i * 60 * RAD)]); return d + "Z"; }
+  function halves(c) {
+    function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+    var a = mid(c[0], c[1]), b = mid(c[1], c[2]), e = mid(c[2], c[3]), ab = mid(a, b), be = mid(b, e), o = mid(ab, be); return [c[0], a, ab, o, o, be, e, c[3]];
+  }
+  function outline(t, gap, soft) {
+    var d = HINGE * Math.sin(t), turn = t - LOGO * RAD, near = turn - Math.PI / 3, n = [Math.sin(turn), -Math.cos(turn)], m = [Math.sin(near), -Math.cos(near)], e = [-n[1], n[0]], c30 = Math.cos(Math.PI / 6), side = [.5, -c30];
+    var top = meet(m, d - gap, side, R * c30), inner = meet(m, d - gap, n, d), tip = meet(n, d, side, R * c30), two = halves(corner(top, inner, tip, 4.2 * soft)), seam = two[4], k = (seam[0] - tip[0]) * e[0] + (seam[1] - tip[1]) * e[1];
+    return two.concat(corner(tip, top, inner, 8.5 * soft), [[tip[0] + e[0] * k, tip[1] + e[1] * k]], corner(inner, tip, top, 5 * soft));
+  }
+  function run(p, i) { return f2(p[i]) + "C" + f2(p[i + 1]) + " " + f2(p[i + 2]) + " " + f2(p[i + 3]); }
+  function eyeSet(el, hole) {
+    var t = Math.asin(Math.max(.0001, Math.min(FAR, hole) / HINGE)), open = t / (LOGO * RAD), own = open * open, base = outline(t, THIN + (GAP - THIN) * open, open), dim = 1 - open * open * open, edge = [], ring = "", i, p, a, b, x, y, L, q;
+    for (i = 0; i < 6; i++) {
+      p = base.map(function (c, j) { return [c[0] + own * el._o[i % 3][j][0], c[1] + own * el._o[i % 3][j][1]]; });
+      el._s[i].setAttribute("d", "M" + run(p, 0) + "L" + run(p, 4) + "L" + run(p, 8) + "L" + f2(p[12]) + "L" + run(p, 13) + "Z"); el._l[i].setAttribute("d", "M" + run(p, 4) + "L" + run(p, 8) + "L" + f2(p[12]) + "Z");
+      a = i * 60 * RAD; x = p[11][0] - p[13][0]; y = p[11][1] - p[13][1]; L = Math.hypot(x, y); b = [y / L, -x / L];
+      edge.push([[b[0] * Math.cos(a) - b[1] * Math.sin(a), b[0] * Math.sin(a) + b[1] * Math.cos(a)], b[0] * p[13][0] + b[1] * p[13][1] + Math.min(.5, hole * .1)]);
+    }
+    for (i = 0; i < 6; i++) { q = edge[(i + 1) % 6]; ring += (i ? "L" : "M") + f2(meet(edge[i][0], edge[i][1], q[0], q[1])); }
+    ring += "Z"; el._b.setAttribute("d", hexagon(R - 6 * open) + ring); for (i = 0; i < el._d.length; i++) el._d[i].setAttribute("d", ring);
+    el._h = hole; el.classList.toggle("logo", hole > FAR - .01); el.style.setProperty("--dim", dim.toFixed(3));
+    if (el._p) el._p.style.setProperty("--z", (.64 + .3 * (1 - hole / FAR)).toFixed(4));
+  }
+  function eyeMove(el, to, wait, ms, then) {
+    cancelAnimationFrame(el._f); if (still() || document.hidden) { eyeSet(el, to); return then && then(); }
+    var from = el._h, t0 = performance.now() + wait;
+    el._f = requestAnimationFrame(function step(t) {
+      var k = Math.max(0, Math.min(1, (t - t0) / ms)); eyeSet(el, from + (to - from) * (k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2));
+      if (k < 1) el._f = requestAnimationFrame(step); else if (then) then();
+    });
+  }
+  function eyeSize(share) { return NEAR + (FAR - NEAR) * Math.max(0, Math.min(1, share)); }
+  function eye(el, share, from) {
+    if (!el._d) {
+      var s = '<svg viewBox="-63 -63 126 126" aria-hidden="true"><clipPath id="eye-in"><path class="dim"/></clipPath><g><path class="back"/><g class="dims" clip-path="url(#eye-in)">' + new Array(9).join('<path class="dim"/>') + "</g>", i, r, at = outline(LOGO * RAD, GAP, 1);
+      for (i = 0; i < 6; i++) s += '<g transform="rotate(' + i * 60 + ')"' + (i ? "" : ' class="blue"') + '><path class="short"/><path class="long"/></g>';
+      el.innerHTML = s + "</g></svg>"; el.classList.add("iris", "eye"); el._l = el.querySelectorAll(".long"); el._s = el.querySelectorAll(".short"); el._b = el.querySelector(".back"); el._d = el.querySelectorAll(".dim"); for (i = 1; i < el._d.length; i++) el._d[i].style.strokeWidth = i * 1.6;
+      el._o = ART.map(function (a) { return at.map(function (c, j) { return [a[j * 2] - c[0], a[j * 2 + 1] - c[1]]; }); });
+      el._p = el.parentNode.querySelector(".shot"); el._p = el._p && el._p.firstElementChild ? el._p : null; if (el._p) el._p.style.clipPath = "circle(30%)"; eyeSet(el, 0); r = el.parentNode;
+      if (matchMedia("(hover:hover) and (pointer:fine)").matches) { r.addEventListener("pointerenter", function () { if (!el._busy) eyeMove(el, el._to > FAR - .01 ? FAR - 2 : Math.min(FAR, el._to + 2), 0, 600); }); r.addEventListener("pointerleave", function () { if (!el._busy) eyeMove(el, el._to, 0, 700); }); }
+    }
+    var was = eyeSize(from === undefined ? share : Math.min(from, share)), go = function (to, wait, then) { eyeMove(el, to, wait, 900 + 24 * Math.abs(to - el._h), then); };
+    el._to = eyeSize(share); el._busy = true;
+    function rest() { el._busy = false; }
+    if (el._h < was) go(was, 300, function () { if (el._to > was) go(el._to, 350, rest); else rest(); }); else go(el._to, 0, rest);
+  }
+  function wink(el, then) { if (still()) return then(); el._busy = true; eyeMove(el, 0, 0, 750, function () { then(); eyeMove(el, el._to, 140, 1250, function () { el._busy = false; }); }); }
+  function through(el, then) {
+    if (!el._g || still() || document.hidden) return then();
+    move(el, 54, 560); el.style.position = "relative"; el.style.zIndex = 9;
+    var b = el.getBoundingClientRect(), grow = 2.6 * Math.hypot(innerWidth, innerHeight) / b.width;
+    el.animate([{ transform: "none" }, { transform: "scale(" + grow.toFixed(1) + ")" }], { duration: 620, easing: "cubic-bezier(.7,0,.6,1)", fill: "forwards" });
+    setTimeout(then, 560);
+  }
+  function shake(el) { if (el && !still()) el.animate([{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 280, easing: "ease-out" }); }
+  function pop(el) { if (el && !still()) el.animate([{ transform: "scale(.94)" }, { transform: "scale(1.06)", offset: .5 }, { transform: "none" }], { duration: 280, easing: OUT }); }
+  function rise(el) { if (el && !still()) el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: OUT }); }
+  function confetti(el, big, across) {
+    var few = big === "few"; if (few) big = false;
+    if (!el || still() || document.hidden) return;
+    var b = el.getBoundingClientRect(), box = document.createElement("div"), n = big ? 90 : few ? 16 : 34, last = null;
+    var X = across ? innerWidth * across : Math.max(20, Math.min(innerWidth - 20, b.left + b.width / 2)), Y = Math.max(20, Math.min(innerHeight - 20, b.top + b.height / 2));
+    box.className = "fxbits"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box);
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement("i"), a = -Math.PI / 2 + (Math.random() - .5) * (big ? 2.6 : 2.1), v = (big ? 170 : 90) + Math.random() * (big ? 330 : 150);
+      var dx = Math.cos(a) * v, dy = Math.sin(a) * v, turn = (Math.random() - .5) * 900, s = .7 + Math.random() * .7;
+      p.style.cssText = "left:" + X + "px;top:" + Y + "px;background:" + COLORS[i % COLORS.length]; box.appendChild(p);
+      last = p.animate([
+        { transform: "translate(-50%,-50%) scale(" + s * .6 + ")", opacity: 1, easing: "cubic-bezier(.12,.75,.35,1)" },
+        { transform: "translate(" + dx + "px," + dy + "px) rotate(" + turn * .6 + "deg) scale(" + s + ")", opacity: 1, offset: .38, easing: "cubic-bezier(.45,.05,.75,.6)" },
+        { transform: "translate(" + dx * 1.18 + "px," + (dy + 210 + Math.random() * 130) + "px) rotate(" + turn + "deg) scale(" + s + ")", opacity: 0 }
+      ], { duration: 1050 + Math.random() * 550, fill: "forwards" });
+    }
+    setTimeout(function () { box.remove(); }, 1700);
+  }
+  var SAY = {
+    right: ["That's it.", "Exactly right.", "You've got it.", "Nicely done.", "Spot on."],
+    missed: ["Not quite, and that's how it sticks.", "An easy one to mix up.", "Not this time. Here's why.", "Nearly. This is worth knowing."],
+    again: ["Not quite. Have another look.", "Not this one, and that's what practice is for.", "Nearly. Try another.", "No harm done here. Pick again."]
+  }, said = {};
+  function words(kind) { var a = SAY[kind], i; do { i = Math.floor(Math.random() * a.length); } while (i === said[kind]); said[kind] = i; return a[i]; }
+  function tween(ms, draw, then) {
+    if (still() || document.hidden) { draw(1); return then && then(); }
+    var t0 = performance.now();
+    requestAnimationFrame(function step(t) { var k = Math.max(0, Math.min(1, (t - t0) / ms)); draw(k < .5 ? 8 * k * k * k * k : 1 - Math.pow(-2 * k + 2, 4) / 2); if (k < 1) requestAnimationFrame(step); else if (then) then(); });
+  }
+  function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function finish(o) {
+    if (window.top !== window.self && !o.here) {
+      var id = String(Math.random()), heard = false, ack = function (e) { if (e.source === parent && e.data && e.data.hbGot === id) heard = true; };
+      o.base = location.href; addEventListener("message", ack); parent.postMessage({ hbFinish: o, id: id }, "*");
+      setTimeout(function () { removeEventListener("message", ack); if (!heard) { o.here = true; finish(o); } }, 250);
+      return;
+    }
+    var old = document.querySelector(".fin"); if (old) old.remove();
+    var back = document.activeElement, box = make("div", "fin"), inn = make("div", "fin-in"), mark = make("span", "iris"), h = make("h2", "", o.title), row = make("div", "fin-b"), gone = false, timer = 0, blades, i, sheet = !o.all;
+    if (sheet) box.classList.add("sheet");
+    function slide(from, to, then) { if (still() || document.hidden) return then(); var a = box.animate([{ transform: "translateX(" + from + "%)" }, { transform: "translateX(" + to + "%)" }], { duration: 640, easing: PAGE, fill: "both" }); a.onfinish = function () { if (!to) a.cancel(); then(); }; }
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "fin-t"); h.id = "fin-t";
+    var svg = '<svg class="fin-s" viewBox="-32.5 -32.5 65 65" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
+    for (i = 0; i < 6; i++) svg += '<g transform="rotate(' + i * 60 + ')"' + (i ? "" : ' class="blue"') + '><path class="long"/><path class="short"/></g>';
+    box.innerHTML = svg + "</svg>"; blades = box.querySelectorAll("path");
+    function screen(deg) { var d = blade(deg, true); for (var j = 0; j < blades.length; j++) blades[j].setAttribute("d", d[j % 2]); }
+    inn.appendChild(mark); inn.appendChild(h); inn.appendChild(make("p", "", o.line));
+    if (o.dots) { var dots = make("div", "fin-d"); dots.setAttribute("aria-hidden", "true"); for (i = 0; i < o.total; i++) dots.appendChild(make("i", i < o.n - 1 ? "on" : i === o.n - 1 ? "on new" : "")); inn.appendChild(dots); }
+    var go = make("button", "fin-go", "Next: " + o.next.text), stay = make("button", "fin-stay", "Stay here"); go.type = stay.type = "button";
+    row.appendChild(go); if (!o.auto) row.appendChild(stay); inn.appendChild(row); box.appendChild(inn); document.body.appendChild(box);
+    iris(mark, o.all ? 0 : (o.n - 1) / o.total, { now: true });
+    function visit(then) {
+      var url = new URL(o.next.href, o.base || location.href), root = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+      if (!o.frame) { location.href = url.href; return; }
+      dir("none");
+      if (url.href.indexOf(root) !== 0) return then();
+      var done = false, ok = function () { if (!done) { done = true; o.frame.removeEventListener("load", ok); then(); } };
+      o.frame.addEventListener("load", ok); setTimeout(ok, 1500); o.frame.contentWindow.location.href = url.href;
+    }
+    function open(stayed) {
+      if (gone) return; gone = true; clearTimeout(timer); removeEventListener("keydown", keys, true);
+      function away() { box.remove(); try { (o.frame || back).focus({ preventScroll: true }); } catch (e) {} }
+      if (sheet) return slide(0, stayed === true ? 100 : -100, away);
+      box.classList.remove("in");
+      setTimeout(function () { box.classList.remove("shut"); tween(720, function (k) { screen(52 * k); }, away); }, still() ? 0 : 130);
+    }
+    function onward() { if (gone) return; if (o.auto && o.frame) return open(); go.disabled = stay.disabled = true; visit(open); }
+    function keys(e) {
+      if (e.key === "Escape") { e.preventDefault(); if (o.auto && !o.frame) onward(); else open(!o.auto); }
+      if (e.key === "Tab") { e.preventDefault(); (document.activeElement === go && !o.auto ? stay : go).focus(); }
+    }
+    go.addEventListener("click", onward); stay.addEventListener("click", function () { open(true); }); addEventListener("keydown", keys, true);
+    if (!o.auto) { addEventListener("hashchange", open, { once: true }); if (o.frame) o.frame.addEventListener("load", open, { once: true }); }
+    function shutter(then) { screen(52); tween(720, function (k) { screen(52 * (1 - k)); }, then); }
+    (sheet ? function (then) { slide(100, 0, then); } : shutter)(function () {
+      box.classList.add("shut", "in"); go.focus({ preventScroll: true });
+      setTimeout(function () {
+        if (gone) return; iris(mark, o.all ? 1 : o.n / o.total, { ms: 1000 });
+        setTimeout(function () { if (gone) return; box.classList.add("lit"); confetti((!o.all && inn.querySelector(".new")) || mark, o.all ? true : "few"); }, still() ? 0 : 1350);
+        if (o.all) [.18, .82].forEach(function (x, j) { setTimeout(function () { if (!gone) confetti(mark, true, x); }, 2100 + j * 700); });
+      }, still() ? 0 : 120);
+      if (o.auto && o.frame) visit(function () {});
+      if (o.auto && !still()) { box.classList.add("auto"); timer = setTimeout(onward, 4600); }
+    });
+  }
+  addEventListener("message", function (e) {
+    if (!e.data || !e.data.hbFinish || typeof e.data.hbFinish !== "object") return;
+    var f = Array.prototype.filter.call(document.querySelectorAll("iframe"), function (x) { return x.contentWindow === e.source; })[0]; if (!f) return;
+    e.source.postMessage({ hbGot: e.data.id }, "*"); var o = e.data.hbFinish; o.here = true; o.frame = f; finish(o);
+  });
+  function dir(d) { try { sessionStorage.setItem("aph-dir", d); } catch (x) {} }
+  addEventListener("click", function (e) { var a = e.target.closest && e.target.closest(".lnav a"); if (a) dir(a.classList.contains("next") ? "fwd" : "back"); }, true);
+  addEventListener("pagereveal", function (e) {
+    var d = null, v = e.viewTransition, act = window.navigation && navigation.activation; try { d = sessionStorage.getItem("aph-dir"); sessionStorage.removeItem("aph-dir"); } catch (x) {}
+    if (!v) return; v.ready.catch(function () {}); document.documentElement.classList.add("came");
+    if (d === "none" || calm.matches) return v.skipTransition();
+    if (act && act.navigationType === "traverse" && act.from) d = act.entry.index < act.from.index ? "back" : "fwd";
+    if (d && v.types) v.types.add(d);
+  });
+  function minis(cards) {
+    if (still() || !cards.length) return;
+    var LAST = 4000, BACK = 460, now = null;
+    function off(c) { clearTimeout(c._t); c.classList.remove("back", "play"); }
+    function play(c) {
+      if (now === c && Date.now() < c._till) return;
+      if (now && now !== c) { off(now); now.classList.add("fast", "on"); }
+      now = c; c._till = Date.now() + LAST; off(c); c.classList.remove("fast"); c.classList.add("back"); c.classList.remove("on");
+      c._t = setTimeout(function () { c.classList.remove("back"); c.classList.add("on", "play"); }, BACK + 160);
+    }
+    if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
+      cards.forEach(function (c) {
+        var at = c.classList.contains("lk") ? c.querySelector(".mini") : c, t = 0;
+        at.addEventListener("pointerenter", function () { t = setTimeout(function () { play(c); }, 120); });
+        at.addEventListener("pointerleave", function () { clearTimeout(t); });
+      });
+      return;
+    }
+    var mid = [], io = new IntersectionObserver(function (r) {
+      r.forEach(function (x) { var i = mid.indexOf(x.target); if (x.isIntersecting) { if (i < 0) mid.push(x.target); } else if (i >= 0) mid.splice(i, 1); }); clearTimeout(io._t); io._t = setTimeout(next, 260);
+    }, { rootMargin: "-44% 0px -44% 0px" });
+    function next() {
+      if (now && Date.now() < now._till && mid.indexOf(now._m) >= 0) { clearTimeout(io._t); io._t = setTimeout(next, now._till - Date.now() + 60); return; }
+      var m = mid.filter(function (m) { return !m._c._seen; })[0]; if (m) { m._c._seen = true; play(m._c); clearTimeout(io._t); io._t = setTimeout(next, LAST + 60); }
+    }
+    cards.forEach(function (c) { var m = c.querySelector(".mini"); if (m) { m._c = c; c._m = m; io.observe(m); } });
+  }
+  var night = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : { matches: false }, LOOKS = ["light", "dark", "system"];
+  function known(t) { return LOOKS.indexOf(t) < 0 ? "light" : t; }
+  function kept() { try { return known(localStorage.getItem("aph-theme")); } catch (e) { return "light"; } }
+  var picked = kept();
+  function theme(t, tell) {
+    if (t === undefined) return picked;
+    var d = document.documentElement.dataset; picked = known(t);
+    if (picked === "light") delete d.appearance; else d.appearance = picked;
+    if (picked === "dark" || (picked === "system" && night.matches)) d.theme = "dark"; else delete d.theme;
+    if (tell !== false) { try { localStorage.setItem("aph-theme", picked); } catch (e) {} }
+    document.querySelectorAll("iframe").forEach(function (f) { try { f.contentWindow.postMessage({ hbTheme: picked }, "*"); } catch (e) {} });
+    document.dispatchEvent(new CustomEvent("aph-theme", { detail: picked }));
+  }
+  addEventListener("message", function (e) { if (e.source === parent && e.data && LOOKS.indexOf(e.data.hbTheme) >= 0) theme(e.data.hbTheme, false); });
+  addEventListener("storage", function (e) { if (e.key === "aph-theme") theme(known(e.newValue), false); });
+  if (night.addEventListener) night.addEventListener("change", function () { if (picked === "system") theme("system", false); });
+  addEventListener("pageshow", function (e) { if (e.persisted) theme(kept(), false); });
+  function courses() {
+    var d = {}; try { d = (JSON.parse(localStorage.getItem("aph-learn-v1")) || {}).done || {}; } catch (e) {}
+    document.querySelectorAll("[data-course]").forEach(function (a) {
+      var ids = a.getAttribute("data-course").split(","), n = ids.filter(function (i) { return d[i]; }).length, w = a.querySelector(".cn"), m = a.querySelector(".iris");
+      if (m) iris(m, n / ids.length);
+      var up = ids.filter(function (i) { return !d[i]; })[0], name = "";
+      try { name = (document.querySelector('aside a[data-lesson="' + up + '"]') || parent.document.querySelector('aside a[data-lesson="' + up + '"]')).textContent.replace(/^\s*\d+\s*/, "").trim(); } catch (e) {}
+      if (w) { if (n) w.textContent = n === ids.length ? "All " + n + " lessons done" : n + " of " + ids.length + " done" + (name ? ". Next: " + name : ""); else if (!w.textContent) w.textContent = ids.length + " lessons"; }
+      var b = a.querySelector(".btn"); if (b && n) b.textContent = n === ids.length ? "Look back" : "Continue";
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", courses); else courses();
+  addEventListener("storage", function (e) { if (e.key === "aph-learn-v1" || e.key === null) courses(); }); addEventListener("pageshow", courses);
+
+  window.APX = { eye: eye, wink: wink, iris: iris, click: click, keep: keep, through: through, shake: shake, pop: pop, rise: rise, confetti: confetti, words: words, finish: finish, minis: minis, dir: dir, theme: theme, still: still };
+})();
+</script>
+<script>
+(function () {
+  var mark = document.getElementById("iris"), FX = window.APX;
+  // the Aperture mark: opens as the page does and breathes while it waits, works while the password is checked, shuts on a wrong one,
+  // and is the way in on the right one
+  function lens(how) {
+    if (!FX) return;
+    if (how === "work") return FX.keep(mark, "work");
+    FX.iris(mark, 1, { ms: how === "shut" ? 900 : 1100 }); clearTimeout(mark._idle);
+    mark._idle = setTimeout(function () { if (!mark._went && !go.disabled) FX.keep(mark, "breathe"); }, 1300);
+  }
+  var go = document.getElementById("go");
+  if (FX) { FX.iris(mark, 0, { now: true }); setTimeout(function () { if (!mark._went && !go.disabled) lens(); }, 200); }
+  var DB = "aperture-handbook", DAYS = 30;
+  var msg = document.getElementById("msg"), go = document.getElementById("go");
+  function say(t, err) { msg.textContent = t; msg.className = "msg" + (err ? " err" : ""); }
+  // where to go after signing in: only a path inside the handbook
+  var next = new URLSearchParams(location.search).get("next") || "";
+  if (/^\/|\/\/|:|\\/.test(next)) next = "";
+  function open() {
+    mark._went = true; clearTimeout(mark._idle);
+    if (!FX || FX.still() || document.visibilityState !== "visible") return leave();
+    document.documentElement.style.overflow = "hidden"; document.querySelector(".box").classList.add("gone"); FX.through(mark, leave);
+  }
+  function leave() { location.replace("h/" + next.split("/").map(encodeURIComponent).join("/").replace(/%3F/g, "?").replace(/%3D/g, "=").replace(/%26/g, "&") + location.hash); }
+
+  // Which side of the handbook to open: asked once on this device, kept under aph-role, read by the handbook itself.
+  // A link to a particular page skips the question and goes straight there.
+  var SIDES = ["designer", "concierge"];
+  function side() { try { return localStorage.getItem("aph-role"); } catch (e) { return null; } }
+  function enter() {
+    var home = !next || /^(00 START HERE|index)\.html$/.test(next);
+    if (!home || location.hash || SIDES.indexOf(side()) >= 0) { say("Opening…"); open(); return; }
+    ["title", "f", "note"].forEach(function (id) { document.getElementById(id).hidden = true; });
+    document.getElementById("who").hidden = false;
+    document.getElementById("who-t").focus();
+  }
+  document.getElementById("who").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-side]"); if (!b) return;
+    try { localStorage.setItem("aph-role", b.dataset.side); } catch (err) {}
+    open();
+  });
+
+  if (!("serviceWorker" in navigator) || !window.indexedDB || !window.crypto || !crypto.subtle) {
+    say("This browser can't open the handbook. Try Chrome, Edge or Safari, outside a private window.", true);
+    go.disabled = true; return;
+  }
+  var ready = navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; });
+
+  function idb(mode, fn) {
+    return new Promise(function (ok, fail) {
+      var r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("keys"); };
+      r.onerror = function () { fail(r.error); };
+      r.onsuccess = function () {
+        var tx = r.result.transaction("keys", mode), q = fn(tx.objectStore("keys"));
+        tx.oncomplete = function () { ok(q && q.result); };
+        tx.onerror = function () { fail(tx.error); };
+      };
+    });
+  }
+  var b64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+
+  if (/[?&]out\b/.test(location.search)) say("You're signed out on this device.");
+  // already signed in on this device: straight through
+  idb("readonly", function (s) { return s.get("k"); }).then(function (k) {
+    if (k && k.exp > Date.now()) { say("Opening…"); ready.then(enter); }
+  }).catch(function () {});
+
+  document.getElementById("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pw = document.getElementById("pw").value;
+    go.disabled = true; say("Checking…"); lens("work"); document.getElementById("pw").classList.remove("bad");
+    fetch("gate.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (gate) {
+      function check(pw) { return crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]).then(function (base) {
+        return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: b64(gate.salt), iterations: gate.iter }, base, 512);
+      }).then(function (bits) {
+        bits = new Uint8Array(bits);
+        return Promise.all([
+          crypto.subtle.importKey("raw", bits.slice(0, 32), { name: "AES-GCM" }, false, ["decrypt"]),
+          crypto.subtle.importKey("raw", bits.slice(32, 64), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+        ]);
+      }).then(function (k) {
+        var box = b64(gate.check);
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: box.slice(0, 12) }, k[0], box.slice(12)).then(function () { return k; },
+          function () { throw new Error("wrong"); });
+      }); }
+      // a password copied from a message often brings a space along: tried as typed first, then without the spaces around it
+      return check(pw).catch(function (err) { if (err && err.message === "wrong" && pw.trim() && pw.trim() !== pw) return check(pw.trim()); throw err; });
+    }).then(function (k) {
+      say("That's right. Opening the handbook…");
+      return idb("readwrite", function (s) { return s.put({ enc: k[0], name: k[1], exp: Date.now() + DAYS * 864e5 }, "k"); });
+    }).then(function () { return ready; }).then(function (reg) {
+      if (reg.active) reg.active.postMessage("keys-changed");
+      enter();
+    }).catch(function (err) {
+      go.disabled = false; FX && FX.iris(mark, 0, { now: true }); lens("shut"); if (FX) FX.shake(document.querySelector(".box")); document.getElementById("pw").classList.add("bad");
+      say(err && err.message === "wrong" ? "That password isn't right." : navigator.onLine === false ? "You're offline. Connect to the internet and try again." : "Something went wrong. Reload the page and try again.", true);
+      document.getElementById("pw").select();
+    });
+  });
+})();
+</script>
+</body>
+</html>

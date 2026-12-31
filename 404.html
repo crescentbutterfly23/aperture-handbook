@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+lVEZwxK7pYI9i13CqojW1GLRc76FfwTLTBkvcw13/o=' 'sha256-4OdeJ4t7Sd/JEOWHH3fXiIFNSW4mx6gsvl0JjaaZOZo='; worker-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Aperture Handbook</title>
+<script>try{let t=localStorage.getItem("aph-theme"),d=document.documentElement.dataset;if(t==="dark"||t==="system")d.appearance=t;if(t==="dark"||t==="system"&&matchMedia("(prefers-color-scheme:dark)").matches)d.theme="dark"}catch(e){}</script>
+<style>
+/* light, dark or the device's own setting, as picked in the handbook (guide/brand.py) */
+:root{color-scheme:light;--bg:#F7F8FA;--ink:#111827}
+:root[data-appearance="dark"]{color-scheme:dark;--bg:#0F1420;--ink:#F3F4F6}
+@media (prefers-color-scheme:dark){:root[data-appearance="system"]{color-scheme:dark;--bg:#0F1420;--ink:#F3F4F6}}
+html{background:var(--bg)}
+body{font:16px/1.6 Inter,system-ui,sans-serif;padding:2rem;background:var(--bg);color:var(--ink)}
+</style>
+<!-- GitHub shows this for any address it doesn't have. A handbook address (…/h/…) opened before this browser has signed in
+     goes to the sign-in page, which sends it back to the same page afterwards. Written by build-github.mjs. -->
+<script>
+(function () {
+  var p = location.pathname, i = p.indexOf("/h/");
+  if (i >= 0) location.replace(p.slice(0, i + 1) + "?next=" + encodeURIComponent(decodeURIComponent(p.slice(i + 3)) + location.search) + location.hash);
+})();
+</script>
+</head>
+<body>
+<p>Page not found.</p>
+</body>
+</html>
